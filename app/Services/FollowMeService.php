@@ -169,35 +169,47 @@ class FollowMeService
     {
         $catalog ??= $this->catalog($source->tenant_id);
         $catalog->put($this->key($source), $source);
-        $longest = [];
-        $walk = function (string $key, array $path) use (&$walk, &$longest, $catalog, $field): int {
+        $walk = function (string $key, array $path) use (&$walk, $catalog, $field): void {
             $node = $catalog->get($key);
             if (! $node) {
-                return 0;
+                return;
             }
             if (in_array($key, $path, true)) {
+                $previous = $path[count($path) - 2] ?? null;
+                $lastNode = $catalog[end($path)];
+                // An IVR can replay once after an explicitly selected extension fails.
+                // The signed dialplan path and per-call attempt guard stop repeat visits.
+                if ($previous === $key && (
+                    ($node instanceof SipExtension && $lastNode instanceof IvrMenu && $this->isCallerSelection($lastNode, $key))
+                    || ($node instanceof IvrMenu && $lastNode instanceof SipExtension && $this->isCallerSelection($node, $this->key($lastNode)))
+                )) {
+                    return;
+                }
                 $labels = array_map(fn ($item) => $this->label($catalog[$item]), [...$path, $key]);
                 throw ValidationException::withMessages([$field => 'این مسیر تکرار می‌شود: '.implode(' ← ', $labels)]);
-            }
-            if (isset($longest[$key])) {
-                return $longest[$key];
             }
             if (count($path) >= self::MAX_DEPTH + 1) {
                 throw ValidationException::withMessages([$field => 'مسیر پشتیبان بیش از حد تو در تو است. یک مرحله را حذف کنید.']);
             }
-            $length = 1;
             foreach ($this->edges($node) as $edge) {
-                $length = max($length, 1 + $walk($edge, [...$path, $key]));
+                $walk($edge, [...$path, $key]);
             }
-            if ($length > self::MAX_DEPTH + 1) {
-                throw ValidationException::withMessages([$field => 'مسیر پشتیبان بیش از حد تو در تو است. یک مرحله را حذف کنید.']);
-            }
-
-            return $longest[$key] = $length;
         };
         foreach ($catalog->keys() as $key) {
             $walk($key, []);
         }
+    }
+
+    private function isCallerSelection(IvrMenu $menu, string $extensionKey): bool
+    {
+        $config = $menu->published_config ?? [];
+        if (($config['fallback'] ?? null) === $extensionKey) {
+            return false;
+        }
+
+        return collect($config['choices'] ?? [])->pluck('destination')->containsStrict($extensionKey)
+            || (($config['direct_dial_enabled'] ?? false) && collect($config['direct_dial_extension_ids'] ?? [])
+                ->contains(fn ($id) => 'extension:'.$id === $extensionKey));
     }
 
     public function claimAttempt(string $uuid, string $destination, int $deadline): bool

@@ -12,9 +12,11 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\BlucomOwner;
 use App\Services\CustomerAccountService;
+use App\Services\FollowMeService;
 use App\Services\FreeSwitchDialplanService;
 use App\Services\IvrMenuService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -217,6 +219,51 @@ class FollowMeTest extends TestCase
             $this->assertStringContainsString($menu->name, $exception->errors()['choices'][0]);
             $this->assertSame($config, $menu->fresh()->published_config);
         }
+    }
+
+    public function test_unanswered_ivr_selection_can_return_to_the_same_menu_once(): void
+    {
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
+        Storage::fake('ivr');
+        Storage::disk('ivr')->put('greeting.wav', 'greeting');
+        $tenant = app(BlucomOwner::class)->get();
+        [$phone, $other] = SipExtension::factory()->count(2)->for($tenant)->create();
+        $menu = IvrMenu::query()->create([
+            'tenant_id' => $tenant->id, 'name' => 'Welcome menu', 'version' => 1, 'enabled' => true,
+            'published_config' => [
+                'greeting' => 'greeting.wav',
+                'choices' => [
+                    1 => ['label' => 'First phone', 'destination' => 'extension:'.$phone->id],
+                    2 => ['label' => 'Other phone', 'destination' => 'extension:'.$other->id],
+                ],
+            ],
+        ]);
+        $number = SipNumber::factory()->for($tenant)->create();
+        InboundRoute::query()->create([
+            'tenant_id' => $tenant->id, 'sip_number_id' => $number->id, 'enabled' => true,
+            'destination_type' => 'ivr', 'destination_id' => $menu->id,
+        ]);
+        $targets = [['destination' => 'ivr:'.$menu->id]];
+        app(FollowMeService::class)->save(Request::create('/', 'PUT', ['follow_me_enabled' => 1, 'follow_me_targets' => $targets]), $phone);
+        $this->assertSame($targets, $phone->fresh()->follow_me['targets']);
+
+        $wire = ['Unique-ID' => '8a4c9ed7-9daf-4e96-83cf-e610a9600003', 'variable_blucom_sip_number_id' => $number->id];
+        $initial = app(FreeSwitchDialplanService::class)->build('blucom_ivr', $wire + [
+            'variable_blucom_ivr_menu_id' => $menu->id,
+            'variable_blucom_ivr_number_id' => $number->id,
+            'variable_blucom_ivr_version' => $menu->version,
+            'variable_blucom_ivr_digit' => '1',
+        ]);
+        $this->assertStringContainsString('user/'.$phone->sipIdentity().'@', $initial);
+        $return = $this->followMeStep($initial);
+        $replayed = $this->continueFollowMe($return, $wire);
+        $this->assertStringContainsString('play_and_get_digits', $replayed);
+        $this->assertStringNotContainsString('play_and_get_digits', $this->continueFollowMe($return, $wire));
+
+        $choice = $this->followMeStep($replayed);
+        $this->assertStringNotContainsString('execute_extension', $this->continueFollowMe($choice, $wire + ['variable_blucom_ivr_digit' => '1']));
+        $selected = $this->continueFollowMe($choice, $wire + ['variable_blucom_ivr_digit' => '2']);
+        $this->assertStringContainsString('user/'.$other->sipIdentity().'@', $this->continueFollowMe($this->followMeStep($selected), $wire));
     }
 
     private function followMeStep(string $xml): string

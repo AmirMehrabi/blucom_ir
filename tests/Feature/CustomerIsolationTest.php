@@ -265,10 +265,14 @@ class CustomerIsolationTest extends TestCase
     {
         $selected = $this->owner();
         $other = $this->owner('+989120000002');
+        SipNumber::factory()->for($selected->tenant)->create(['label' => 'Selected tenant line']);
         config(['portal.redesigned_dashboard_tenant_ids' => [(string) $selected->tenant_id]]);
 
         $this->actingAs($selected, 'customer')->get(self::HOST.'/dashboard')
-            ->assertOk()->assertSee('class="portal-redesign', false)->assertSee('portal-mobile-nav');
+            ->assertOk()->assertSee('class="portal-redesign', false)->assertSee('portal-mobile-nav')
+            ->assertSee('data-portal-search', false)->assertSee('data-portal-clock', false)
+            ->assertSee('aria-label="پشتیبانی"', false)->assertSee('افزودن خط یا شماره')
+            ->assertSee('Selected tenant line');
         $this->get(self::HOST.'/lines')->assertOk()->assertSee('class="portal-redesign', false)->assertSee('portal-mobile-nav');
         $this->actingAs($other, 'customer')->get(self::HOST.'/dashboard?tenant_id='.$selected->tenant_id)
             ->assertOk()->assertDontSee('portal-redesign')->assertDontSee('portal-mobile-nav');

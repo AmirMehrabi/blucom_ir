@@ -76,6 +76,24 @@
     $navigationSections[] = ['label' => 'توسعه‌دهندگان', 'items' => [
         ['label' => 'مستندات API', 'route' => 'api.docs', 'icon' => 'M8 6l-5 6 5 6 M16 6l5 6-5 6 M14 4l-4 16'],
     ]];
+    $compactCustomerNav = $redesignedPortal && $panelUser instanceof \App\Models\Customer;
+    if ($compactCustomerNav) {
+        $preferredRoutes = [
+            'dashboard' => 'داشبورد', 'live.index' => 'نمای زنده',
+            'customer.lines.index' => 'خط‌های سازمانی', 'customer.extensions.index' => 'داخلی‌ها',
+            'teams.index' => 'تیم‌ها و اپراتورها', 'ivr-menus.index' => 'منوهای صوتی IVR',
+            'calls.index' => 'گزارش‌ها و تماس‌ها', 'recordings.index' => 'ضبط مکالمات',
+            'customer.billing.index' => 'صورتحساب و تعرفه',
+        ];
+        $itemsByRoute = collect($navigationSections)->pluck('items')->flatten(1)->keyBy('route');
+        $primaryItems = collect($preferredRoutes)->map(
+            fn ($label, $route) => array_replace($itemsByRoute[$route], ['label' => $label]),
+        )->values()->all();
+        foreach ($navigationSections as &$section) {
+            $section['items'] = array_filter($section['items'], fn ($item) => ! isset($preferredRoutes[$item['route']]));
+        }
+        unset($section);
+    }
     $quickCreate = $panelUser->isAdmin() ? [
         ['label' => 'راه‌اندازی کامل خط', 'route' => 'admin.setup.index', 'anchor' => 'start'],
         ['label' => 'دروازه SIP جدید', 'route' => 'sip-gateways.create'],
@@ -106,11 +124,20 @@
 <div class="min-h-screen lg:flex">
     <aside class="portal-sidebar sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col bg-[#031B4E] text-white lg:flex">
         <a href="{{ $panelUser->homePath() }}" class="flex h-[84px] items-center gap-3 border-b border-white/10 px-6 text-xl font-black">
+            @if ($redesignedPortal)
+                <img class="portal-wordmark" src="{{ asset('assets/brand/blucom-wordmark.webp') }}" alt="بلوکام">
+                <small class="portal-brand-caption">سامانه یکپارچه مدیریت ارتباطات و تماس</small>
+            @else
             @include('shared.brand-mark')
             <span>بلوکام<small class="mt-0.5 block text-[10px] font-medium tracking-wide text-blue-100/60">پنل مدیریت تماس</small></span>
+            @endif
         </a>
         <div class="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 py-7">
-            @include('layouts.partials.sidebar-nav', ['mobile' => false])
+            @if ($compactCustomerNav)
+                @include('layouts.partials.compact-sidebar-nav', ['mobile' => false])
+            @else
+                @include('layouts.partials.sidebar-nav', ['mobile' => false])
+            @endif
         </div>
         <details class="group relative border-t border-white/10 px-4 py-4">
             <summary class="menu-summary flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-white/10">
@@ -126,18 +153,23 @@
     </aside>
     <div class="min-w-0 flex-1">
         <header class="portal-header sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-[#e2e8f0] bg-white px-4 sm:px-6 xl:px-10">
-            <details class="group shrink-0 lg:hidden">
+            <details class="portal-menu group shrink-0 lg:hidden">
                 <summary aria-label="باز کردن فهرست" class="menu-summary grid size-9 cursor-pointer place-items-center rounded-xl border border-[#e2e8f0] text-[#475569] hover:bg-[#eef5ff]"><svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
                 <div class="portal-drawer sidebar-scroll fixed inset-x-0 top-[68px] z-50 max-h-[calc(100vh-68px)] overflow-y-auto bg-[#031B4E] px-5 py-6 text-white shadow-xl">
                     <div class="mb-6 flex items-center gap-3">@include('shared.brand-mark', ['brandMarkClass' => 'size-9 shrink-0'])<span class="text-lg font-black">بلوکام</span></div>
-                    @include('layouts.partials.sidebar-nav', ['mobile' => true])
+                    @if ($compactCustomerNav)
+                        @include('layouts.partials.compact-sidebar-nav', ['mobile' => true])
+                    @else
+                        @include('layouts.partials.sidebar-nav', ['mobile' => true])
+                    @endif
                     <div class="mt-7 flex items-center justify-between gap-3 border-t border-white/10 pt-5"><div class="min-w-0"><p class="truncate text-sm font-bold">{{ $panelUser->name }}</p><p class="mt-1 truncate text-xs text-blue-100/55">{{ $panelUser->mobile ?: $panelUser->email }}</p></div><form method="POST" action="{{ route(request()->attributes->get('customer_portal') ? 'customer.logout' : 'logout') }}">@csrf<button class="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">خروج</button></form></div>
                 </div>
             </details>
-            @if ($redesignedPortal && request()->routeIs('dashboard') && ($canViewCalls ?? false))
-                <form action="{{ route('calls.index') }}" method="GET" role="search" class="flex min-w-0 flex-1 items-center gap-2 lg:max-w-sm">
+            @if ($redesignedPortal && $panelUser->hasPermission('calls.view'))
+                <a class="portal-mobile-brand lg:hidden" href="{{ $panelUser->homePath() }}">تماس ابری</a>
+                <form action="{{ route('calls.index') }}" method="GET" role="search" data-portal-search class="portal-search flex min-w-0 flex-1 items-center">
                     <label for="dashboard-phone-search" class="sr-only">جستجوی تماس با شماره تلفن</label>
-                    <input id="dashboard-phone-search" name="phone" type="tel" dir="ltr" pattern="[+0-9]+" maxlength="32" required placeholder="شماره تلفن" class="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-xs placeholder:text-right">
+                    <input id="dashboard-phone-search" name="phone" type="tel" dir="ltr" pattern="[+0-9]+" maxlength="32" required placeholder="شماره تماس مورد نظر خود را جستجو کنید ..." class="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-xs placeholder:text-right">
                     <button type="submit" class="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-blue-700" aria-label="جستجوی تماس">
                         <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
                     </button>
@@ -156,8 +188,17 @@
                 @endforeach
             </nav>
             @endif
-            <div class="flex shrink-0 items-center gap-3">
-                @if (count($quickCreate))
+            <div class="portal-toolbar flex shrink-0 items-center gap-3">
+                @if ($redesignedPortal)
+                    <time class="portal-clock" data-portal-clock data-timezone="{{ config('voip.display_timezone', 'Asia/Tehran') }}" datetime="{{ now()->toIso8601String() }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 3v5m8-5v5"/></svg>
+                        <span>{{ now(config('voip.display_timezone', 'Asia/Tehran'))->format('Y/m/d H:i') }}</span>
+                    </time>
+                    <a class="portal-support" href="{{ route('contact') }}" aria-label="پشتیبانی" title="پشتیبانی">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13v-2a8 8 0 0 1 16 0v5a4 4 0 0 1-4 4h-3M4 12h2a2 2 0 0 1 2 2v3H6a2 2 0 0 1-2-2zm16 0h-2a2 2 0 0 0-2 2v3h2a2 2 0 0 0 2-2z"/></svg>
+                    </a>
+                @endif
+                @if (!$redesignedPortal && count($quickCreate))
                     <details class="group relative">
                         <summary class="portal-create menu-summary inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-[#0069ff] px-3 text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(0,105,255,0.16)] transition hover:bg-[#0050d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069ff] sm:px-4"><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>ایجاد<svg aria-hidden="true" class="size-3 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></summary>
                         <nav aria-label="ایجاد مورد جدید" class="absolute left-0 z-40 mt-3 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-right shadow-[0_16px_40px_rgba(15,23,42,0.16)]">
@@ -167,7 +208,7 @@
                         </nav>
                     </details>
                 @endif
-                <details class="group relative">
+                <details class="portal-notifications group relative">
                     <summary aria-label="اعلان‌ها، {{ $unreadNotificationCount }} خوانده‌نشده" class="menu-summary relative grid size-9 cursor-pointer place-items-center rounded-xl border border-[#e2e8f0] bg-white text-[#475569] transition hover:border-[#bfd9ff] hover:bg-[#eef5ff] hover:text-[#0069ff] group-open:border-[#bfd9ff] group-open:bg-[#eef5ff] group-open:text-[#0069ff]">
                         <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
                         @if ($unreadNotificationCount)<span class="absolute -left-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-black leading-4 text-white">{{ $unreadNotificationCount > 9 ? '9+' : $unreadNotificationCount }}</span>@endif
@@ -188,6 +229,12 @@
                         </div>
                     </div>
                 </details>
+                @if ($redesignedPortal && count($quickCreate))
+                    <a class="portal-add-line" href="{{ route($quickCreate[0]['route']).(isset($quickCreate[0]['anchor']) ? '#'.$quickCreate[0]['anchor'] : '') }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>افزودن خط یا شماره</span>
+                    </a>
+                @endif
             </div>
         </header>
         <main class="portal-main mx-auto max-w-[1280px] p-4 sm:p-6 xl:p-10">

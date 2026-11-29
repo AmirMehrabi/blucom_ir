@@ -54,7 +54,7 @@
                     </label>
                     <p class="text-xs leading-5 text-slate-500 sm:col-span-2">{{ $editing ? 'برای ارسال دوباره، رمز حساب را دوباره وارد کنید. ' : '' }}رمز عبور رمزنگاری می‌شود و پس از ذخیره دوباره نمایش داده نخواهد شد.</p>
                 </div>
-                <div id="ip-help" class="hidden rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-7 text-blue-900">برای این روش، ارائه‌دهنده باید آدرس IP سرور بلوکام را مجاز کند. آدرس مورد نیاز: <strong dir="ltr">{{ config('voip.sip_host') }}</strong>. اتصال پیش از بررسی تیم بلوکام فعال نمی‌شود.</div>
+                <div id="ip-help" class="hidden rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-7 text-blue-900">برای این روش، ارائه‌دهنده باید آدرس IP سرور بلوکام را مجاز کند. آدرس مورد نیاز: <strong dir="ltr">{{ config('voip.directory_domain') }}</strong>. اتصال پیش از بررسی تیم بلوکام فعال نمی‌شود.</div>
                 <details class="rounded-xl border border-slate-200 p-4 text-sm">
                     <summary class="cursor-pointer font-bold text-slate-600">تنظیمات پیشرفته اتصال</summary>
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">

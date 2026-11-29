@@ -134,6 +134,24 @@ class CallRecordingsTest extends TestCase
         $this->flushHeaders()->actingAs($viewer)->get(route('recordings.download', $recording))->assertOk()->assertDownload();
     }
 
+    public function test_empty_and_skipped_recordings_do_not_offer_failed_file_deletion(): void
+    {
+        $number = SipNumber::factory()->create();
+        $this->policy($number);
+        $recording = $this->reserve($number);
+        $viewer = $this->user($number->tenant, [Permissions::RECORDINGS_VIEW, Permissions::RECORDINGS_DELETE]);
+        $this->actingAs($viewer);
+
+        foreach (['empty', 'skipped', 'failed'] as $status) {
+            $recording->update(['status' => $status, 'bytes' => 0, 'reserved_bytes' => 0]);
+            $this->get(route('recordings.index'))->assertOk()->assertSee($recording->fresh()->statusLabel())
+                ->assertDontSee('حذف فایل ناموفق');
+        }
+
+        $recording->update(['status' => 'failed', 'bytes' => 100]);
+        $this->get(route('recordings.index'))->assertOk()->assertSee('حذف فایل ناموفق');
+    }
+
     public function test_completed_audio_requires_both_completion_marker_and_completed_cdr(): void
     {
         $number = SipNumber::factory()->create();
