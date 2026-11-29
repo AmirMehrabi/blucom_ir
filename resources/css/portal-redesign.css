@@ -7,6 +7,7 @@
 
 .portal-redesign {
     --portal-accent: #00abc4;
+    --portal-primary-button: #007e92;
     --portal-muted: #657587;
     --portal-line: #e0e6eb;
     --portal-surface: #f6f8fa;
@@ -348,9 +349,9 @@
 .portal-redesign .dashboard-banner-action {
     gap: 6px;
     padding-inline: 12px;
-    border-color: var(--portal-accent);
-    background: var(--portal-accent);
-    color: #062b33;
+    border-color: var(--portal-primary-button);
+    background: var(--portal-primary-button);
+    color: white;
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
