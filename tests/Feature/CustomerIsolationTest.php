@@ -261,6 +261,44 @@ class CustomerIsolationTest extends TestCase
         $this->put(self::HOST.'/recordings/storage/'.$b->tenant_id, ['quota_mb' => 128, 'overflow' => 'oldest'])->assertNotFound();
     }
 
+    public function test_customer_portal_redesign_is_opt_in_for_the_authenticated_tenant(): void
+    {
+        $selected = $this->owner();
+        $other = $this->owner('+989120000002');
+        config(['portal.redesigned_dashboard_tenant_ids' => [(string) $selected->tenant_id]]);
+
+        $this->actingAs($selected, 'customer')->get(self::HOST.'/dashboard')
+            ->assertOk()->assertSee('class="portal-redesign', false)->assertSee('portal-mobile-nav');
+        $this->get(self::HOST.'/lines')->assertOk()->assertSee('class="portal-redesign', false)->assertSee('portal-mobile-nav');
+        $this->actingAs($other, 'customer')->get(self::HOST.'/dashboard?tenant_id='.$selected->tenant_id)
+            ->assertOk()->assertDontSee('portal-redesign')->assertDontSee('portal-mobile-nav');
+
+        $this->get(self::HOST.'/lines')->assertOk()->assertDontSee('portal-redesign');
+
+        config(['portal.redesigned_dashboard_tenant_ids' => []]);
+
+        $this->actingAs($selected, 'customer')->get(self::HOST.'/dashboard')
+            ->assertOk()->assertDontSee('portal-redesign')->assertDontSee('portal-mobile-nav');
+    }
+
+    public function test_admin_portal_redesign_has_an_independent_switch(): void
+    {
+        $admin = User::factory()->create(['user_type' => UserType::Admin]);
+        $customer = $this->owner();
+        $adminHost = 'https://'.config('portal.admin_domain');
+        config(['portal.redesigned_admin_portal' => true, 'portal.redesigned_dashboard_tenant_ids' => []]);
+
+        $this->get($adminHost.'/login')->assertOk()->assertSee('class="portal-redesign portal-auth', false);
+        $this->actingAs($admin)->get($adminHost.'/dashboard')->assertOk()->assertSee('class="portal-redesign', false);
+        $this->get($adminHost.'/admin/customers')->assertOk()->assertSee('portal-mobile-nav');
+        $this->actingAs($customer, 'customer')->get(self::HOST.'/dashboard')->assertOk()->assertDontSee('portal-redesign');
+
+        config(['portal.redesigned_admin_portal' => false, 'portal.redesigned_dashboard_tenant_ids' => [(string) $customer->tenant_id]]);
+
+        $this->actingAs($admin)->get($adminHost.'/dashboard')->assertOk()->assertDontSee('portal-redesign');
+        $this->get($adminHost.'/admin/customers')->assertOk()->assertDontSee('portal-mobile-nav');
+    }
+
     public function test_disabled_customer_or_business_cannot_use_existing_session(): void
     {
         $customer = $this->owner();

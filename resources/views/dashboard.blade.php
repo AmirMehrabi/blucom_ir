@@ -36,7 +36,7 @@
     }
 @endphp
 
-<header class="flex flex-wrap items-start justify-between gap-5">
+<header class="dashboard-heading flex flex-wrap items-start justify-between gap-5">
     <div><h1 class="text-2xl font-black text-slate-900 sm:text-[30px]">{{ $isAdmin ? 'نمای کلی پلتفرم' : 'داشبورد تماس‌ها' }}</h1></div>
     <form method="POST" action="{{ route('dashboard.preference') }}" aria-label="انتخاب بازه آماری" class="rounded-2xl border border-slate-200 bg-white p-1 shadow-sm">
         @csrf
@@ -53,7 +53,7 @@
 @endif
 
 @if($canViewCalls)
-<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="dashboard-metrics mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     @foreach($metrics as $metric)
     <a href="{{ $metric['url'] }}" class="panel group block p-5 transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" aria-label="{{ $metric['label'] }}؛ مشاهده تماس‌های این بازه">
         <div class="flex items-center justify-between gap-3"><h2 class="text-xs font-bold text-slate-600">{{ $metric['label'] }}</h2><span class="grid size-9 place-items-center rounded-xl {{ $metric['tone'] }}"><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $metric['icon'] }}"/></svg></span></div>
@@ -65,8 +65,9 @@
 </div>
 <p class="mt-3 text-[11px] leading-6 text-slate-500">مقایسه با بازه قبلیِ {{ $s['window']['days'] === 1 ? 'یک‌روزه' : $s['window']['days'].' روزه' }} تا همین ساعت · نرخ پاسخ، وضعیت ثبت‌شده در تاریخچه را نشان می‌دهد.</p>
 
-<div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(290px,1fr)]">
-    <section class="panel min-w-0 p-5 sm:p-6" aria-labelledby="call-trend-title">
+<div class="dashboard-details">
+<div class="dashboard-analysis mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(290px,1fr)]">
+    <section class="dashboard-trend panel min-w-0 p-5 sm:p-6" aria-labelledby="call-trend-title">
         <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 id="call-trend-title" class="text-base font-black">روند تماس‌ها</h2><p class="mt-1 text-xs text-slate-500">{{ $period==='daily' ? 'ساعت‌به‌ساعت امروز' : 'روزبه‌روز در '.$s['window']['label'] }} · برای دیدن تماس‌ها، روی ستون انتخاب کنید</p></div><div class="flex gap-4 text-xs text-slate-600"><span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-blue-600" aria-hidden="true"></i>ورودی</span><span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-slate-400" aria-hidden="true"></i>خروجی</span></div></div>
         @if(!$s['total'])<div class="mt-6 grid min-h-60 place-items-center rounded-xl bg-slate-50 text-center"><div><p class="text-sm font-bold text-slate-600">در این بازه تماسی ثبت نشده است</p><p class="mt-2 text-xs text-slate-500">بازه دیگری را انتخاب کنید.</p></div></div>
         @else
@@ -88,14 +89,14 @@
         </div>
         @endif
     </section>
-    <section class="panel p-5 sm:p-6" aria-labelledby="outcomes-title"><h2 id="outcomes-title" class="text-base font-black">نتیجه تماس‌های ورودی</h2><p class="mt-1 text-xs text-slate-500">{{ $s['window']['label'] }} · {{ number_format($s['incoming']) }} تماس</p>
+    <section class="dashboard-outcomes panel p-5 sm:p-6" aria-labelledby="outcomes-title"><h2 id="outcomes-title" class="text-base font-black">نتیجه تماس‌های ورودی</h2><p class="mt-1 text-xs text-slate-500">{{ $s['window']['label'] }} · {{ number_format($s['incoming']) }} تماس</p>
         @if($s['incoming'])<div class="my-6 flex h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">@foreach($outcomes as $item)<span class="{{ $item['color'] }}" style="width: {{ $item['value']/$s['incoming']*100 }}%"></span>@endforeach</div>@else<p class="my-6 text-sm text-slate-500">هنوز تماس ورودی ثبت نشده است.</p>@endif
         <div class="space-y-1">@foreach($outcomes as $item)<a href="{{ route('calls.index',$historyFilters+['direction'=>'inbound','status'=>$item['status']]) }}" class="flex min-h-10 items-center justify-between rounded-lg px-2 text-xs hover:bg-slate-50"><span class="flex items-center gap-2 text-slate-600"><i class="size-2 rounded-full {{ $item['color'] }}" aria-hidden="true"></i>{{ $item['label'] }}</span><span class="flex items-center gap-3"><small class="text-slate-500">{{ $s['incoming'] ? $formatRate(round($item['value']*100/$s['incoming'],1)) : '—' }}</small><strong class="tabular-nums">{{ number_format($item['value']) }}</strong></span></a>@endforeach</div>
         <dl class="mt-4 space-y-3 border-t border-slate-100 pt-4 text-xs"><div class="flex justify-between gap-3"><dt class="text-slate-600">نرخ پاسخ خروجی</dt><dd class="font-bold">{{ $formatRate($s['outgoingRate']) }}</dd></div><div class="flex justify-between gap-3"><dt class="text-slate-600">مجموع زمان مکالمه</dt><dd class="font-bold tabular-nums" dir="ltr">{{ $talkTime }}</dd></div></dl>
     </section>
 </div>
 
-<section class="panel mt-5 min-w-0 overflow-hidden" aria-labelledby="recent-calls-title">
+<section class="dashboard-recent panel mt-5 min-w-0 overflow-hidden" aria-labelledby="recent-calls-title">
     <div class="flex items-center justify-between gap-3 p-5 sm:px-6"><div><h2 id="recent-calls-title" class="text-base font-black">تماس‌های اخیر</h2><p class="mt-1 text-xs text-slate-500">{{ $s['window']['label'] }}</p></div><a href="{{ route('calls.index',$historyFilters) }}" class="text-xs font-bold text-blue-700">مشاهده همه ←</a></div>
     @if($s['recentCalls']->isEmpty())<p class="px-5 pb-8 text-center text-sm text-slate-500">در این بازه تماسی ثبت نشده است.</p>
     @else
@@ -107,8 +108,9 @@
 </section>
 @endif
 
-<div class="mt-5 grid gap-5 {{ $attention['storage'] ? 'lg:grid-cols-2' : '' }}">
+<div class="dashboard-service mt-5 grid gap-5 {{ $attention['storage'] ? 'lg:grid-cols-2' : '' }}">
     <section class="panel p-5 sm:p-6" aria-labelledby="configuration-title"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 id="configuration-title" class="text-sm font-black">پیکربندی سرویس</h2><p class="mt-1 text-xs text-slate-500">تعداد موارد فعال در تنظیمات · وضعیت آنلاین نیست</p></div>@if($isAdmin)<a href="{{ route('admin.customer-connections.index') }}" class="text-xs font-bold text-blue-700">بررسی اتصال‌ها ←</a>@elseif(auth()->user()->hasPermission('lines.view'))<a href="{{ route('customer.lines.index') }}" class="text-xs font-bold text-blue-700">مشاهده خط‌ها ←</a>@endif</div><dl class="mt-5 grid gap-5 sm:grid-cols-3">@foreach($configuration as $item)<div><dt class="text-xs font-bold text-slate-600">{{ $item['label'] }}</dt><dd class="mt-2 text-xl font-black tabular-nums">{{ number_format($item['value']) }}</dd><p class="mt-1 text-[11px] leading-5 text-slate-500">{{ $item['note'] }}</p></div>@endforeach</dl></section>
     @if($attention['storage'])@php $storage=$attention['storage']; @endphp<section class="panel p-5 sm:p-6"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-sm font-black">فضای ضبط تماس</h2><a href="{{ route(auth()->user()->hasPermission('recordings.manage') ? 'recordings.settings' : 'recordings.index') }}" class="text-xs font-bold text-blue-700">مدیریت ضبط‌ها ←</a></div><p class="mt-4 text-sm font-bold tabular-nums"><bdi>{{ number_format(($storage['used']+$storage['reserved'])/1048576,1) }} / {{ number_format($storage['quota']/1048576) }} MB</bdi><span class="mr-2 text-xs text-slate-500">{{ number_format($storage['percent'],1) }}٪</span></p><div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="مصرف فضای ضبط" aria-valuenow="{{ min(100,$storage['percent']) }}" aria-valuemin="0" aria-valuemax="100"><div class="h-full rounded-full {{ $storage['percent']>=80 ? 'bg-amber-500' : 'bg-blue-600' }}" style="width: {{ min(100,$storage['percent']) }}%"></div></div><p class="mt-3 text-[11px] leading-6 text-slate-500">{{ number_format($storage['used']/1048576,1) }} MB فایل ذخیره‌شده · {{ number_format($storage['reserved']/1048576,1) }} MB رزروشده برای ضبط‌های در جریان</p></section>@endif
 </div>
+@if($canViewCalls)</div>@endif
 @endsection

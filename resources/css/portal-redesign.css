@@ -1,0 +1,206 @@
+.portal-redesign {
+    --color-blue-50: #edf8fa;
+    --color-blue-100: #d6eef1;
+    --color-blue-200: #b9e2e8;
+    --color-blue-300: #87cbd5;
+    --color-blue-500: #0d91a7;
+    --color-blue-600: #087d91;
+    --color-blue-700: #076878;
+    --color-blue-800: #075463;
+    --color-blue-900: #07434f;
+    --color-blue-950: #062b33;
+    background: #f6f8fa;
+}
+
+.portal-redesign :is(.portal-sidebar, .portal-drawer) {
+    background: white;
+    color: #273849;
+    border-inline-end: 1px solid #e2e8f0;
+}
+
+.portal-redesign :is(.portal-sidebar, .portal-drawer) :is(small, nav a, .sidebar-scroll > div, summary span, summary svg) {
+    color: #475569;
+}
+
+.portal-redesign :is(.portal-sidebar, .portal-drawer) nav a:is(:hover, [aria-current="page"]) {
+    background: #e8f6f8;
+    color: #076878;
+}
+
+.portal-redesign .portal-header {
+    min-height: 60px;
+}
+
+.portal-redesign .portal-header details > summary {
+    border-radius: 10px;
+}
+
+.portal-redesign .portal-create {
+    background: #087d91;
+}
+
+.portal-redesign .portal-main {
+    padding-block: 22px;
+}
+
+.portal-redesign .panel {
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
+}
+
+.portal-redesign .portal-current-crumb {
+    background: var(--color-blue-50);
+    color: var(--color-blue-700);
+}
+
+.portal-redesign .portal-main thead {
+    background: #f2f7f8;
+}
+
+.portal-redesign :is(input, select, textarea) {
+    accent-color: var(--color-blue-600);
+}
+
+.portal-redesign.portal-auth .brand-panel {
+    background: linear-gradient(145deg, #062b33, #075463 55%, #087d91);
+}
+
+.portal-redesign.portal-auth .btn-primary {
+    background: var(--color-blue-600);
+    box-shadow: 0 10px 24px rgb(8 125 145 / 22%);
+}
+
+.portal-redesign.portal-auth .btn-primary:hover:not(:disabled) {
+    background: var(--color-blue-700);
+}
+
+.portal-redesign.portal-auth :is(.field, .otp-input):focus {
+    border-color: var(--color-blue-600);
+    box-shadow: 0 0 0 4px rgb(8 125 145 / 15%);
+}
+
+.portal-redesign .dashboard-heading h1 {
+    color: #172e41;
+}
+
+.portal-redesign .dashboard-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.portal-redesign .dashboard-metrics .panel {
+    padding: 14px;
+}
+
+.portal-redesign .dashboard-analysis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+.portal-redesign .dashboard-service {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+.portal-redesign .portal-drawer {
+    inset: 60px 0 auto auto;
+    width: min(22rem, 88vw);
+    max-height: calc(100dvh - 60px);
+}
+
+.portal-redesign .portal-drawer button {
+    color: #273849;
+    border-color: #cbd5e1;
+}
+
+.portal-mobile-nav {
+    position: fixed;
+    z-index: 19;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-evenly;
+    gap: 4px;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid #e2e8f0;
+}
+
+.portal-mobile-nav a {
+    display: grid;
+    min-height: 44px;
+    min-width: 44px;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    padding-inline: 4px;
+    color: #475569;
+    font-size: 11px;
+}
+
+.portal-mobile-nav a[aria-current="page"] {
+    color: #076878;
+    font-weight: 800;
+}
+
+.portal-mobile-nav svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (width < 64rem) {
+    .portal-redesign .portal-main {
+        padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+
+}
+
+@media (width >= 64rem) {
+    .portal-mobile-nav {
+        display: none;
+    }
+
+    .portal-redesign .portal-sidebar {
+        width: 218px;
+    }
+}
+
+@media (width >= 75rem) {
+    .portal-redesign .dashboard-metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .portal-redesign .dashboard-details {
+        display: grid;
+        grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        gap: 14px;
+        margin-top: 18px;
+        align-items: start;
+    }
+
+    .portal-redesign .dashboard-analysis {
+        display: contents;
+    }
+
+    .portal-redesign .dashboard-trend {
+        grid-area: 1 / 1;
+    }
+
+    .portal-redesign .dashboard-outcomes {
+        grid-area: 1 / 2;
+    }
+
+    .portal-redesign .dashboard-recent {
+        grid-area: 2 / 1;
+        margin-top: 0;
+    }
+
+    .portal-redesign .dashboard-service {
+        grid-area: 2 / 2;
+        margin-top: 0;
+    }
+
+    .portal-redesign .dashboard-service dl {
+        gap: 8px;
+    }
+}

@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './live-overview.css';
 @import './customer-commerce.css';
+@import './portal-redesign.css';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';

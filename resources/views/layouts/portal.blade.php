@@ -1,3 +1,6 @@
+@php
+    $redesignedPortal = \App\Support\PortalRedesign::enabled(request());
+@endphp
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -8,7 +11,7 @@
     @include('shared.brand-icons')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f5f8fd] text-[#0f172a]">
+<body @class(['portal-redesign' => $redesignedPortal, 'min-h-screen bg-[#f5f8fd] text-[#0f172a]'])>
 @php
     $panelUser = auth()->user();
     $canUseWizard = ! $panelUser->isAdmin()
@@ -101,7 +104,7 @@
     $unreadNotificationCount = $panelUser->unreadNotifications()->count();
 @endphp
 <div class="min-h-screen lg:flex">
-    <aside class="sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col bg-[#031B4E] text-white lg:flex">
+    <aside class="portal-sidebar sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col bg-[#031B4E] text-white lg:flex">
         <a href="{{ $panelUser->homePath() }}" class="flex h-[84px] items-center gap-3 border-b border-white/10 px-6 text-xl font-black">
             @include('shared.brand-mark')
             <span>بلوکام<small class="mt-0.5 block text-[10px] font-medium tracking-wide text-blue-100/60">پنل مدیریت تماس</small></span>
@@ -122,15 +125,24 @@
         </details>
     </aside>
     <div class="min-w-0 flex-1">
-        <header class="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-[#e2e8f0] bg-white px-4 sm:px-6 xl:px-10">
+        <header class="portal-header sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-[#e2e8f0] bg-white px-4 sm:px-6 xl:px-10">
             <details class="group shrink-0 lg:hidden">
                 <summary aria-label="باز کردن فهرست" class="menu-summary grid size-9 cursor-pointer place-items-center rounded-xl border border-[#e2e8f0] text-[#475569] hover:bg-[#eef5ff]"><svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
-                <div class="sidebar-scroll fixed inset-x-0 top-[68px] z-50 max-h-[calc(100vh-68px)] overflow-y-auto bg-[#031B4E] px-5 py-6 text-white shadow-xl">
+                <div class="portal-drawer sidebar-scroll fixed inset-x-0 top-[68px] z-50 max-h-[calc(100vh-68px)] overflow-y-auto bg-[#031B4E] px-5 py-6 text-white shadow-xl">
                     <div class="mb-6 flex items-center gap-3">@include('shared.brand-mark', ['brandMarkClass' => 'size-9 shrink-0'])<span class="text-lg font-black">بلوکام</span></div>
                     @include('layouts.partials.sidebar-nav', ['mobile' => true])
                     <div class="mt-7 flex items-center justify-between gap-3 border-t border-white/10 pt-5"><div class="min-w-0"><p class="truncate text-sm font-bold">{{ $panelUser->name }}</p><p class="mt-1 truncate text-xs text-blue-100/55">{{ $panelUser->mobile ?: $panelUser->email }}</p></div><form method="POST" action="{{ route(request()->attributes->get('customer_portal') ? 'customer.logout' : 'logout') }}">@csrf<button class="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">خروج</button></form></div>
                 </div>
             </details>
+            @if ($redesignedPortal && request()->routeIs('dashboard') && ($canViewCalls ?? false))
+                <form action="{{ route('calls.index') }}" method="GET" role="search" class="flex min-w-0 flex-1 items-center gap-2 lg:max-w-sm">
+                    <label for="dashboard-phone-search" class="sr-only">جستجوی تماس با شماره تلفن</label>
+                    <input id="dashboard-phone-search" name="phone" type="tel" dir="ltr" pattern="[+0-9]+" maxlength="32" required placeholder="شماره تلفن" class="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-xs placeholder:text-right">
+                    <button type="submit" class="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-blue-700" aria-label="جستجوی تماس">
+                        <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                    </button>
+                </form>
+            @else
             <nav class="flex min-w-0 items-center gap-2 overflow-x-auto py-2" aria-label="مسیر فعلی">
                 @foreach ($breadcrumbs as $index => $crumb)
                     @if ($index > 0)<svg aria-hidden="true" class="size-3.5 shrink-0 text-slate-300" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m7 4 6 6-6 6"/></svg>@endif
@@ -139,14 +151,15 @@
                     @elseif ($index < count($breadcrumbs) - 1)
                         <span class="shrink-0 text-[11px] font-semibold text-slate-500">{{ $crumb['label'] }}</span>
                     @else
-                        <span aria-current="page" class="shrink-0 rounded-full bg-[#eef5ff] px-3 py-1.5 text-[11px] font-bold text-[#0050d0]">{{ $crumb['label'] }}</span>
+                        <span aria-current="page" class="portal-current-crumb shrink-0 rounded-full bg-[#eef5ff] px-3 py-1.5 text-[11px] font-bold text-[#0050d0]">{{ $crumb['label'] }}</span>
                     @endif
                 @endforeach
             </nav>
+            @endif
             <div class="flex shrink-0 items-center gap-3">
                 @if (count($quickCreate))
                     <details class="group relative">
-                        <summary class="menu-summary inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-[#0069ff] px-3 text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(0,105,255,0.16)] transition hover:bg-[#0050d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069ff] sm:px-4"><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>ایجاد<svg aria-hidden="true" class="size-3 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></summary>
+                        <summary class="portal-create menu-summary inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-[#0069ff] px-3 text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(0,105,255,0.16)] transition hover:bg-[#0050d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0069ff] sm:px-4"><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>ایجاد<svg aria-hidden="true" class="size-3 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></summary>
                         <nav aria-label="ایجاد مورد جدید" class="absolute left-0 z-40 mt-3 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-right shadow-[0_16px_40px_rgba(15,23,42,0.16)]">
                             @foreach ($quickCreate as $action)
                                 <a href="{{ route($action['route']).(isset($action['anchor']) ? '#'.$action['anchor'] : '') }}" class="block rounded-lg px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600">{{ $action['label'] }}</a>
@@ -177,7 +190,7 @@
                 </details>
             </div>
         </header>
-        <main class="mx-auto max-w-[1280px] p-4 sm:p-6 xl:p-10">
+        <main class="portal-main mx-auto max-w-[1280px] p-4 sm:p-6 xl:p-10">
             @if (session('status'))<div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-800" role="status">{{ session('status') }}</div>@endif
             @if ($errors->any())<div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800" role="alert"><p class="font-bold">لطفاً موارد زیر را بررسی کنید:</p><ul class="mt-2 list-disc space-y-1 pr-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             @if (request()->attributes->get('customer_portal') && session()->has('impersonator_id'))
@@ -189,6 +202,9 @@
             @yield('before-content')
             @yield('content')
         </main>
+        @if ($redesignedPortal)
+            @include('layouts.partials.portal-mobile-nav')
+        @endif
     </div>
 </div>
 @if(request()->attributes->get('customer_portal') && ($panelUser->hasPermission('phones.manage') || $panelUser->hasPermission('outbound.manage') || $panelUser->hasPermission('outbound.initiate')))

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>نتیجهٔ پرداخت · بلوکام</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
-<body class="grid min-h-screen place-items-center bg-[#f5f8fd] p-5 text-slate-900"><main class="panel w-full max-w-lg p-7 sm:p-9">
+<body @class(['portal-redesign' => \App\Support\PortalRedesign::enabled(request()), 'grid min-h-screen place-items-center bg-[#f5f8fd] p-5 text-slate-900'])><main class="panel w-full max-w-lg p-7 sm:p-9">
     <a class="commerce-link text-lg font-black no-underline" href="{{ route('home') }}">بلوکام</a>
     @if($isTest ?? false)@include('customer.commerce.partials.test-payment')@endif
     @if($result === 'test_success')<h1 class="mt-7 text-2xl font-black">پرداخت آزمایشی با موفقیت تأیید شد</h1><p class="mt-4 leading-8 text-slate-600">مبلغ سفارش ثبت شده است. برای مشاهدهٔ وضعیت تخصیص شماره و ادامهٔ تنظیم خط، به حساب کاربری خود برگردید.</p>

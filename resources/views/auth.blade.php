@@ -90,7 +90,10 @@
         .msg-ok { color: #047857; }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+<body @class([
+    'portal-redesign portal-auth' => \App\Support\PortalRedesign::enabled(request()),
+    'min-h-screen bg-slate-50 text-slate-900 antialiased',
+])>
 <div class="grid min-h-screen lg:grid-cols-2">
     {{-- Brand / marketing column --}}
     <aside class="brand-panel relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
